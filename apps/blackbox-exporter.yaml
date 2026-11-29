@@ -1,0 +1,102 @@
+# Sondes HTTPS et SSO (#77). Sonde interne : depuis kube-master, elle passe par l'IP publique et Traefik,
+# mais ne prouve ni l'accès depuis Internet ni un login complet (seule la discovery OIDC est testée).
+# Wave 5 : les CRD VMProbe viennent de l'opérateur VictoriaMetrics (wave 4).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: blackbox-exporter
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+  labels:
+    app.kubernetes.io/name: blackbox-exporter
+    app.kubernetes.io/part-of: kube-platform
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: prometheus-blackbox-exporter
+    targetRevision: 11.26.2
+    helm:
+      valuesObject:
+        fullnameOverride: blackbox-exporter
+        image:
+          tag: v0.29.1
+        nodeSelector:
+          node-role.kubernetes.io/control-plane: "true"
+        resources:
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {cpu: 100m, memory: 64Mi}
+        podLabels:
+          app.kubernetes.io/part-of: kube-platform
+        config:
+          modules:
+            # certificats Let's Encrypt prod : la chaîne est vérifiée
+            http_2xx:
+              prober: http
+              timeout: 5s
+              http:
+                follow_redirects: true
+                preferred_ip_protocol: ip4
+                valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+            # certificats Let's Encrypt staging (ADR-0024) : la CA n'est pas de confiance, seule la réponse est testée.
+            # L'expiration de ces certificats est suivie par cert-manager (#76).
+            http_2xx_staging:
+              prober: http
+              timeout: 5s
+              http:
+                follow_redirects: true
+                preferred_ip_protocol: ip4
+                valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+                tls_config:
+                  insecure_skip_verify: true
+        extraManifests:
+          - apiVersion: operator.victoriametrics.com/v1beta1
+            kind: VMProbe
+            metadata:
+              name: https-prod
+              namespace: monitoring
+              labels:
+                app.kubernetes.io/name: blackbox-exporter
+                app.kubernetes.io/part-of: kube-platform
+            spec:
+              jobName: blackbox-https
+              module: http_2xx
+              interval: 60s
+              vmProberSpec:
+                url: blackbox-exporter.monitoring.svc:9115
+              targets:
+                static:
+                  targets:
+                    - https://whoami.56.228.56.225.sslip.io
+                    - https://keycloak.56.228.56.225.sslip.io/realms/kube
+                    - https://dex.56.228.56.225.sslip.io/.well-known/openid-configuration
+                    - https://keycloak.56.228.56.225.sslip.io/realms/kube/.well-known/openid-configuration
+          - apiVersion: operator.victoriametrics.com/v1beta1
+            kind: VMProbe
+            metadata:
+              name: https-staging
+              namespace: monitoring
+              labels:
+                app.kubernetes.io/name: blackbox-exporter
+                app.kubernetes.io/part-of: kube-platform
+            spec:
+              jobName: blackbox-https
+              module: http_2xx_staging
+              interval: 60s
+              vmProberSpec:
+                url: blackbox-exporter.monitoring.svc:9115
+              targets:
+                static:
+                  targets:
+                    - https://argocd.56.228.56.225.sslip.io
+                    - https://grafana.56.228.56.225.sslip.io
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
