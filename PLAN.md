@@ -56,6 +56,7 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
 
 - [x] SSO ArgoCD via dex + RBAC ArgoCD par groupe (vérifié le 2026-11-27)
 - [x] VictoriaMetrics k8s stack + Grafana (OIDC) + règles d'alerte, `grafana.<ip>.sslip.io` (SSO et datasources vérifiés le 2026-11-27)
+  - [ ] Collecte Traefik (port 9100) et cert-manager (port 9402) par `VMPodScrape` (#76) — écrit, cibles `up` à vérifier
 - [x] Loki monolithique (EFS) + Alloy
 - [x] Headlamp (OIDC), `headlamp.<ip>.sslip.io` (chart 0.46.0 ; appels API à vérifier après les flags OIDC de k3s)
 - [ ] Dashboards : Traefik et ArgoCD (nœuds et ressources par namespace fournis par la stack ; métriques Traefik non collectées)
