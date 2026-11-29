@@ -1,0 +1,91 @@
+# Sauvegarde quotidienne de la base de Keycloak (#82) : pg_dump au format custom vers EFS, une fois par soirée
+# d'activité (lundi-vendredi, 20:00 heure de Paris, plage 17:15-00:00 d'ADR-0026), puis rotation à 7 fichiers.
+# Restauration : README.md de ce dossier. Elle ne se fait jamais sur la base en service.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: keycloak-db-backup
+  namespace: identity
+  labels:
+    app.kubernetes.io/name: keycloak-db-backup
+    app.kubernetes.io/part-of: kube-identity
+spec:
+  schedule: "0 20 * * 1-5"
+  timeZone: Europe/Paris
+  concurrencyPolicy: Forbid
+  # le cluster peut démarrer après l'heure prévue : le job part s'il a manqué l'heure d'au plus 3 h
+  startingDeadlineSeconds: 10800
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: keycloak-db-backup
+            app.kubernetes.io/part-of: kube-identity
+        spec:
+          restartPolicy: Never
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: "true"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: pg-dump
+              # même version majeure que le serveur (postgres:16.15-alpine du StatefulSet)
+              image: postgres:16.15-alpine
+              env:
+                - name: PGHOST
+                  value: keycloak-db
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef: {name: keycloak-db, key: POSTGRES_USER}
+                - name: PGDATABASE
+                  valueFrom:
+                    secretKeyRef: {name: keycloak-db, key: POSTGRES_DB}
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: keycloak-db, key: POSTGRES_PASSWORD}
+                - {name: KEEP, value: "7"}
+              command:
+                - sh
+                - -ec
+                - |
+                  # aucun `set -x` : le mot de passe est dans l'environnement
+                  cd /backup
+                  f="keycloak-$(date +%Y%m%d-%H%M%S).dump"
+                  pg_dump --format=custom --no-owner --file="$f.tmp"
+                  # une sauvegarde illisible ne doit pas entrer dans la rotation
+                  pg_restore --list "$f.tmp" > /dev/null
+                  mv "$f.tmp" "$f"
+                  echo "sauvegarde : $f ($(wc -c < "$f") octets)"
+                  # rotation : on ne garde que les $KEEP plus récentes, après une sauvegarde réussie
+                  ls -1t keycloak-*.dump | tail -n +$((KEEP + 1)) | while read -r old; do rm -- "$old"; echo "supprimée : $old"; done
+                  ls -1t keycloak-*.dump
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {cpu: 200m, memory: 128Mi}
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: keycloak-db-backup
+            - name: tmp
+              emptyDir: {}
