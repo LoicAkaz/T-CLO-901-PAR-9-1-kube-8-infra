@@ -6,6 +6,9 @@ configMapGenerator:
   - name: dashboard-cluster-capacity
     files:
       - dashboards/cluster-capacity.json
+  - name: dashboard-observability
+    files:
+      - dashboards/observability.json
 generatorOptions:
   disableNameSuffixHash: true
   labels:
