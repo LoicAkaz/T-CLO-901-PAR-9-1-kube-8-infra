@@ -69,6 +69,33 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
+        # exporter PostgreSQL (#84) : connexions, taille de la base, état du serveur, pour le dashboard
+        # « Livraison et données » (#85). Sidecar : connexion locale, aucun Service ni port publié.
+        - name: postgres-exporter
+          image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+          ports:
+            - name: metrics
+              containerPort: 9187
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef: {name: keycloak-db, key: POSTGRES_DB}
+            - {name: DATA_SOURCE_URI, value: "localhost:5432/$(POSTGRES_DB)?sslmode=disable"}
+            - name: DATA_SOURCE_USER
+              valueFrom:
+                secretKeyRef: {name: keycloak-db, key: POSTGRES_USER}
+            - name: DATA_SOURCE_PASS
+              valueFrom:
+                secretKeyRef: {name: keycloak-db, key: POSTGRES_PASSWORD}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
   volumeClaimTemplates:
     - metadata:
         name: data
