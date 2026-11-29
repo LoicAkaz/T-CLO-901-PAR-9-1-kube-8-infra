@@ -12,6 +12,9 @@ configMapGenerator:
   - name: dashboard-health-slo
     files:
       - dashboards/health-slo.json
+  - name: dashboard-user-journey
+    files:
+      - dashboards/user-journey.json
 generatorOptions:
   disableNameSuffixHash: true
   labels:
