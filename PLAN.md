@@ -56,7 +56,7 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
 
 - [ ] Collecte des composants de la plateforme (#84) : Loki, Alloy, dex, Sealed Secrets et ArgoCD (server, repo-server, applicationset) écrits, cibles `up` à vérifier ; Keycloak (`KC_METRICS_ENABLED`) et PostgreSQL (sidecar postgres-exporter 0.21.1) écrits, à vérifier
 - [x] SSO ArgoCD via dex + RBAC ArgoCD par groupe (vérifié le 2026-11-27)
-- [ ] Alertes vers Discord par sévérité, plage d'activité seulement, webhook scellé (#75, ADR-0027) — écrit, alerte de test à recevoir
+- [ ] Alertes vers Discord par sévérité, à toute heure, webhook scellé (#75, ADR-0027) — écrit, alerte de test à recevoir
 - [x] VictoriaMetrics k8s stack + Grafana (OIDC) + règles d'alerte, `grafana.<ip>.sslip.io` (SSO et datasources vérifiés le 2026-11-27)
   - [ ] Collecte Traefik (port 9100) et cert-manager (port 9402) par `VMPodScrape` (#76) — écrit, cibles `up` à vérifier
 - [x] Loki monolithique (EFS) + Alloy

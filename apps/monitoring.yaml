@@ -83,14 +83,15 @@ spec:
           # alertes vers Discord (#75, ADR-0027 du dépôt principal) : remplace le receiver nul de #56
           config:
             route:
-              # filet : tout est routé ci-dessous, la racine n'envoie rien hors de la plage
-              receiver: blackhole
+              # toute alerte arrive sur Discord, à toute heure et tout jour (ADR-0027 amendé) : pas de plage horaire.
+              # Le démarrage ne produit pas de fausse alerte : les alertes de sonde, de nœud et de cible sont
+              # retenues 15 minutes après le démarrage du dernier nœud (#81). À l'arrêt, vmalert et Alertmanager
+              # s'arrêtent avec le cluster : rien n'est envoyé.
+              receiver: discord
               group_by: [alertname, namespace]
               group_wait: 30s
               group_interval: 5m
               repeat_interval: 12h
-              # aucune notification hors de la plage d'activité (arrêt du soir et démarrage 17:00-17:15 inclus) :
-              # active_time_intervals sur chaque route, Alertmanager le refuse sur la route racine
               routes:
                 # Watchdog et InfoInhibitor (severity none) servent au fonctionnement interne : pas de notification
                 - matchers: ['severity=~"none|info"']
@@ -99,29 +100,15 @@ spec:
                   receiver: discord
                   group_wait: 30s
                   repeat_interval: 1h
-                  active_time_intervals: [activite]
                 - matchers: [severity="warning"]
                   receiver: discord
                   group_wait: 5m
                   repeat_interval: 12h
-                  active_time_intervals: [activite]
-                # sévérité absente ou inconnue : envoyée aussi, dans la même plage
-                - matchers: ['severity!~"none|info|critical|warning"']
-                  receiver: discord
-                  active_time_intervals: [activite]
             # un avertissement est inutile quand l'alerte critique du même objet est active
             inhibit_rules:
               - source_matchers: [severity="critical"]
                 target_matchers: [severity="warning"]
                 equal: [alertname, namespace]
-            time_intervals:
-              - name: activite
-                time_intervals:
-                  - weekdays: ['monday:friday']
-                    times:
-                      - start_time: "17:15"
-                        end_time: "24:00"
-                    location: Europe/Paris
             receivers:
               - name: blackhole
               - name: discord
