@@ -168,8 +168,82 @@ spec:
           enabled: false
         kubeProxy:
           enabled: false
-        # métriques du controller ArgoCD, sans lesquelles ArgoCDApplicationNotHealthy ne peut pas se déclencher
         extraObjects:
+          # composants de la plateforme (#84) : ports relevés sur le rendu de chaque chart, aucun port publié
+          # Loki single binary (chart 7.6.0) : /metrics sur le port HTTP 3100
+          - apiVersion: operator.victoriametrics.com/v1beta1
+            kind: VMPodScrape
+            metadata:
+              name: loki
+              namespace: monitoring
+            spec:
+              namespaceSelector:
+                matchNames: [logging]
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: loki
+                  app.kubernetes.io/component: single-binary
+              podMetricsEndpoints:
+                - port: http-metrics
+          # Alloy (chart 1.15.0), un pod par nœud : port 12345
+          - apiVersion: operator.victoriametrics.com/v1beta1
+            kind: VMPodScrape
+            metadata:
+              name: alloy
+              namespace: monitoring
+            spec:
+              namespaceSelector:
+                matchNames: [logging]
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: alloy
+              podMetricsEndpoints:
+                - port: http-metrics
+          # dex (chart 0.26.0) : port de télémétrie 5558
+          - apiVersion: operator.victoriametrics.com/v1beta1
+            kind: VMPodScrape
+            metadata:
+              name: dex
+              namespace: monitoring
+            spec:
+              namespaceSelector:
+                matchNames: [identity]
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: dex
+              podMetricsEndpoints:
+                - port: telemetry
+          # contrôleur Sealed Secrets (chart 2.20.0) : port 8081
+          - apiVersion: operator.victoriametrics.com/v1beta1
+            kind: VMPodScrape
+            metadata:
+              name: sealed-secrets
+              namespace: monitoring
+            spec:
+              namespaceSelector:
+                matchNames: [kube-system]
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: sealed-secrets
+              podMetricsEndpoints:
+                - port: metrics
+          # reste d'ArgoCD (chart 10.10.5) : server 8083, repo-server 8084, applicationset 8080 ; le controller a son propre scrape
+          - apiVersion: operator.victoriametrics.com/v1beta1
+            kind: VMPodScrape
+            metadata:
+              name: argocd-components
+              namespace: monitoring
+            spec:
+              namespaceSelector:
+                matchNames: [argocd]
+              selector:
+                matchExpressions:
+                  - key: app.kubernetes.io/name
+                    operator: In
+                    values: [argocd-server, argocd-repo-server, argocd-applicationset-controller]
+              podMetricsEndpoints:
+                - port: metrics
+          # métriques du controller ArgoCD, sans lesquelles ArgoCDApplicationNotHealthy ne peut pas se déclencher
           - apiVersion: operator.victoriametrics.com/v1beta1
             kind: VMPodScrape
             metadata:
