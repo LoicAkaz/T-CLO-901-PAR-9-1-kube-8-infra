@@ -78,6 +78,56 @@ spec:
             resources:
               requests: {cpu: 10m, memory: 32Mi}
               limits: {cpu: 100m, memory: 128Mi}
+            # URL du webhook Discord : SealedSecret alertmanager-discord, monté dans /etc/vm/secrets/ (#75)
+            secrets: [alertmanager-discord]
+          # alertes vers Discord (#75, ADR-0027 du dépôt principal) : remplace le receiver nul de #56
+          config:
+            route:
+              # filet : tout est routé ci-dessous, la racine n'envoie rien hors de la plage
+              receiver: blackhole
+              group_by: [alertname, namespace]
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 12h
+              # aucune notification hors de la plage d'activité (arrêt du soir et démarrage 17:00-17:15 inclus) :
+              # active_time_intervals sur chaque route, Alertmanager le refuse sur la route racine
+              routes:
+                # Watchdog et InfoInhibitor (severity none) servent au fonctionnement interne : pas de notification
+                - matchers: ['severity=~"none|info"']
+                  receiver: blackhole
+                - matchers: [severity="critical"]
+                  receiver: discord
+                  group_wait: 30s
+                  repeat_interval: 1h
+                  active_time_intervals: [activite]
+                - matchers: [severity="warning"]
+                  receiver: discord
+                  group_wait: 5m
+                  repeat_interval: 12h
+                  active_time_intervals: [activite]
+                # sévérité absente ou inconnue : envoyée aussi, dans la même plage
+                - matchers: ['severity!~"none|info|critical|warning"']
+                  receiver: discord
+                  active_time_intervals: [activite]
+            # un avertissement est inutile quand l'alerte critique du même objet est active
+            inhibit_rules:
+              - source_matchers: [severity="critical"]
+                target_matchers: [severity="warning"]
+                equal: [alertname, namespace]
+            time_intervals:
+              - name: activite
+                time_intervals:
+                  - weekdays: ['monday:friday']
+                    times:
+                      - start_time: "17:15"
+                        end_time: "24:00"
+                    location: Europe/Paris
+            receivers:
+              - name: blackhole
+              - name: discord
+                discord_configs:
+                  - webhook_url_file: /etc/vm/secrets/alertmanager-discord/webhook-url
+                    send_resolved: true
         # dashboards importés par le job de synchronisation : seuls node-exporter-full et k8s-views-pods
         # sont conservés, figés sur un commit (#74). Les règles d'alerte (defaultRules) ne changent pas.
         defaultDashboards:
@@ -172,6 +222,19 @@ spec:
         kubeProxy:
           enabled: false
         extraObjects:
+          # URL du webhook Discord d'Alertmanager (#75), scellée pour le contrôleur du cluster (ADR-0009)
+          - apiVersion: bitnami.com/v1alpha1
+            kind: SealedSecret
+            metadata:
+              name: alertmanager-discord
+              namespace: monitoring
+            spec:
+              encryptedData:
+                webhook-url: AgBy54AYOT9vpl5084LF+YQfeez1OWLXQFeWIdXBzm1G02zStrLXrmf0Eym+FEVwz9WgT0FN94iW0lpfb5V94tI5+XFAruPgpMq3QwbCkawS/sIT34Dzp1iAMc3OxLU5Ubpama3M+xVb35b0p5WGpmzmfRtfK49PWgQBI5lvO1pWpn/JuSMCC26sa7ZleYv7tT1Jo731zQOy9+rE1EnTqbGnrzqz+j/XrSH1qujVpv2eup7le3vQXApOKdND17DOITLHYcPZtV8nibldVtYUwdtjO3cZIrHAe97/et6VVpDSOO0Fn4XEo322NYO8CG17anZ5PSISwfKpOPyqK2DzULOfMwoCr6xPGCmCMtiAzq7xCjXUf36VyniyX7WJn/fKW394QgY/k/RpJ0z3SA36T4H17HfLe5AYmC8V8u75KJ5TQDnyMTUAcDbZ9ry3uQike0pr+ynqLQg0tYmeHfNqD8fjqr8AVCgZL8bZLiUBp+v1P0VbsCjGNd9LAjNpLYHKH2iFdGr7+GGPAzt/pnkPwC2Umq4v7yLCE2iYOFizyxpaBTT9JtwltXBOYYwQfqYgRGsJo5INlZqhmkS38euaa0CsMYdYD+gccL90vf3qWJ03sDI+dXAoXM5v+BzFKjhNw49PS+p7cXWt9jo11O8vPOk0RxfmjYg7umk3HuNFDsoxiofTa0lqy595iuE1KRoQIkgWsQMpoYHa/RfYQQ6R2kjFW8aE5E6OlGxYLMlWszXqcyAQdYt6OaL1SYy6E8MiOOgasw9zChxmfJBzGByTWzUnOi4KMPKX/Ozq/bTbke1ahQW1Zhp5hCc/MPYWot7Obo1OAfrSpGK52N6Fn7FJ9eqOfFmxVFRIa/Gi
+              template:
+                metadata:
+                  name: alertmanager-discord
+                  namespace: monitoring
           # composants de la plateforme (#84) : ports relevés sur le rendu de chaque chart, aucun port publié
           # Loki single binary (chart 7.6.0) : /metrics sur le port HTTP 3100
           - apiVersion: operator.victoriametrics.com/v1beta1
