@@ -17,4 +17,5 @@ resources:
   - alloy.yaml
   - headlamp.yaml
   - rbac.yaml
+  - grafana-dashboards.yaml
   - blackbox-exporter.yaml
