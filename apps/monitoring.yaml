@@ -78,6 +78,32 @@ spec:
             resources:
               requests: {cpu: 10m, memory: 32Mi}
               limits: {cpu: 100m, memory: 128Mi}
+        # dashboards importés par le job de synchronisation : seuls node-exporter-full et k8s-views-pods
+        # sont conservés, figés sur un commit (#74). Les règles d'alerte (defaultRules) ne changent pas.
+        defaultDashboards:
+          sources:
+            node-exporter-full:
+              url: https://raw.githubusercontent.com/rfmoz/grafana-dashboards/974cb9ef80d97ca45e084de717bb42b9307b347f/prometheus/node-exporter-full.json
+            kubernetes-views-pods:
+              url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/a68e573596d8694c77325e25c1eb32c83a6d588e/dashboards/k8s-views-pods.json
+            victoriatraces-cluster: {enabled: false}
+            victoriatraces-single-node: {enabled: false}
+            victorialogs-cluster: {enabled: false}
+            victorialogs-single-node: {enabled: false}
+            victorialogs-vlagent: {enabled: false}
+            victoriametrics-single-node: {enabled: false}
+            victoriametrics-vmagent: {enabled: false}
+            victoriametrics-cluster: {enabled: false}
+            victoriametrics-vmalert: {enabled: false}
+            victoriametrics-operator: {enabled: false}
+            victoriametrics-backupmanager: {enabled: false}
+            kubernetes-views-global: {enabled: false}
+            kubernetes-views-namespaces: {enabled: false}
+            kubernetes-views-nodes: {enabled: false}
+            kubernetes-system-api-server: {enabled: false}
+            kubernetes-system-coredns: {enabled: false}
+            etcd: {enabled: false}
+            kube-prometheus: {enabled: false}
         # clé propre à ce chart : grafana.additionalDataSources y est ignorée
         defaultDatasources:
           extra:

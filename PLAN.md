@@ -58,7 +58,9 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
 - [x] VictoriaMetrics k8s stack + Grafana (OIDC) + règles d'alerte, `grafana.<ip>.sslip.io` (SSO et datasources vérifiés le 2026-11-27)
 - [x] Loki monolithique (EFS) + Alloy
 - [x] Headlamp (OIDC), `headlamp.<ip>.sslip.io` (chart 0.46.0 ; appels API à vérifier après les flags OIDC de k3s)
-- [ ] Dashboards : Traefik et ArgoCD (nœuds et ressources par namespace fournis par la stack ; métriques Traefik non collectées)
+- [ ] Dashboards : Traefik et ArgoCD (métriques Traefik non collectées)
+  - [ ] Dashboards par défaut retirés : seuls `node-exporter-full` et `k8s-views-pods` restent, figés sur un commit (#74, ADR-0026) — écrit, à vérifier dans Grafana
+  - [ ] Jeu cible de l'ADR-0026 : Santé et SLO (#78), Parcours utilisateur (#79), Cluster et capacité (#80), Livraison et données (#85), Observabilité (#86)
 
 ## 7. Wave 5 — Sécurité (M4)
 
