@@ -9,6 +9,9 @@ configMapGenerator:
   - name: dashboard-observability
     files:
       - dashboards/observability.json
+  - name: dashboard-health-slo
+    files:
+      - dashboards/health-slo.json
 generatorOptions:
   disableNameSuffixHash: true
   labels:

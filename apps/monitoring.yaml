@@ -121,6 +121,9 @@ spec:
           grafana.ini:
             server:
               root_url: https://grafana.56.228.56.225.sslip.io
+            # page d'accueil : dashboard Santé et SLO, fichier écrit par le sidecar (#78)
+            dashboards:
+              default_home_dashboard_path: /var/lib/grafana/dashboards/default/health-slo.json
             auth.generic_oauth:
               enabled: "true"
               name: SSO
@@ -235,6 +238,53 @@ spec:
                       severity: warning
                     annotations:
                       summary: Application ArgoCD {{ $labels.name }} en {{ $labels.health_status }}
+          # SLI des SLO d'ADR-0026 (#78), ratios sur 5 minutes. Seules les minutes de la plage d'activité
+          # (lundi-vendredi, 17:15-00:00, heure de Paris) sont enregistrées : un SLO sur 7 jours est
+          # avg_over_time(<sli>[7d]). Sans données, la série est absente : jamais comptée comme réussie.
+          # Objectifs provisoires, à recalibrer après deux semaines de mesures.
+          kube-slo:
+            groups:
+              - name: kube-slo
+                interval: 1m
+                rules:
+                  - record: kube:activity_window
+                    expr: >-
+                      (hour(time() + timezone_offset("Europe/Paris")) * 60 + minute(time() + timezone_offset("Europe/Paris")) >= 1035)
+                      and (day_of_week(time() + timezone_offset("Europe/Paris")) >= 1)
+                      and (day_of_week(time() + timezone_offset("Europe/Paris")) <= 5)
+                  - record: kube:sli_probe_success:ratio5m
+                    expr: avg(avg_over_time(probe_success{job="blackbox-https"}[5m])) and on() kube:activity_window
+                  - record: kube:sli_sso:ratio5m
+                    expr: avg(avg_over_time(probe_success{job="blackbox-https", instance=~".*/.well-known/openid-configuration"}[5m])) and on() kube:activity_window
+                  - record: kube:sli_http_non5xx:ratio5m
+                    expr: >-
+                      (1 - (sum(rate(traefik_service_requests_total{code=~"5.."}[5m])) or vector(0))
+                      / sum(rate(traefik_service_requests_total[5m]))) and on() kube:activity_window
+                  - record: kube:sli_http_latency_300ms:ratio5m
+                    expr: >-
+                      (sum(rate(traefik_service_request_duration_seconds_bucket{le="0.3"}[5m]))
+                      / sum(rate(traefik_service_request_duration_seconds_count[5m]))) and on() kube:activity_window
+                  - record: kube:sli_cert_valid_14d:ratio5m
+                    expr: (min(certmanager_certificate_expiration_timestamp_seconds) - time() > bool 14 * 86400) and on() kube:activity_window
+                  - record: kube:sli_apiserver_non5xx:ratio5m
+                    expr: >-
+                      (1 - (sum(rate(apiserver_request_total{code=~"5.."}[5m])) or vector(0))
+                      / sum(rate(apiserver_request_total[5m]))) and on() kube:activity_window
+                  - record: kube:sli_nodes_ready:ratio5m
+                    expr: avg(kube_node_status_condition{condition="Ready",status="true"}) and on() kube:activity_window
+                  - record: kube:sli_argocd_synced_healthy:ratio5m
+                    expr: >-
+                      ((sum(argocd_app_info{sync_status="Synced",health_status="Healthy"}) or vector(0))
+                      / count(argocd_app_info)) and on() kube:activity_window
+                  - record: kube:sli_targets_up:ratio5m
+                    expr: avg(up) and on() kube:activity_window
+                  - record: kube:sli_logs_nodes:ratio5m
+                    expr: >-
+                      ((count(sum by (pod) (rate(loki_write_sent_entries_total[5m])) > 0) or vector(0)) / 3)
+                      and on() kube:activity_window
+                  # volume Traefik, pour ne juger les SLO d'erreurs et de latence qu'au-delà de 100 requêtes (#79)
+                  - record: kube:http_requests:increase5m
+                    expr: sum(increase(traefik_service_requests_total[5m])) and on() kube:activity_window
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

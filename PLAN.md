@@ -63,6 +63,7 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
   - [ ] Jeu cible de l'ADR-0026 : Santé et SLO (#78), Parcours utilisateur (#79), Cluster et capacité (#80), Livraison et données (#85), Observabilité (#86)
     - [ ] Application `grafana-dashboards` (wave 5, `components/grafana-dashboards`) et dashboard Cluster et capacité (#80) — écrits, à vérifier dans Grafana
     - [ ] Dashboard Observabilité (#86) — écrit, à vérifier dans Grafana après la collecte de #84
+    - [ ] Règles d'enregistrement des SLI (`kube-slo`, plage lundi-vendredi 17:15-00:00) et dashboard Santé et SLO en page d'accueil (#78) — écrits, à vérifier
 
 ## 7. Wave 5 — Sécurité (M4)
 
