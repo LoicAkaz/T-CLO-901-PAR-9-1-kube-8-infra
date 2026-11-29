@@ -609,6 +609,11 @@ spec:
                   # Une sauvegarde est « de la soirée » si elle est plus récente que 17:15 ; sans série, elle compte 0.
                   - record: kube:evening_seconds
                     expr: ((time() + timezone_offset("Europe/Paris")) % 86400 - 62100) and on() kube:activity_window
+                  # applications ArgoCD Healthy à 17:15 (#85) : une seule minute par soir, début de la plage d'activité
+                  - record: kube:sli_apps_healthy_1715:ratio
+                    expr: >-
+                      (sum(argocd_app_info{health_status="Healthy"}) / count(argocd_app_info))
+                      and on() (kube:evening_seconds < 60)
                   - record: kube:sli_backup_keycloak:ratio5m
                     expr: >-
                       ((time() - max(kube_cronjob_status_last_successful_time{namespace="identity", cronjob="keycloak-db-backup"})
