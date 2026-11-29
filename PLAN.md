@@ -54,7 +54,7 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
 
 ## 6. Wave 4 — Outils (M4)
 
-- [ ] Collecte des composants de la plateforme (#84) : Loki, Alloy, dex, Sealed Secrets et ArgoCD (server, repo-server, applicationset) écrits, cibles `up` à vérifier ; Keycloak et PostgreSQL dans une PR à part
+- [ ] Collecte des composants de la plateforme (#84) : Loki, Alloy, dex, Sealed Secrets et ArgoCD (server, repo-server, applicationset) écrits, cibles `up` à vérifier ; Keycloak (`KC_METRICS_ENABLED`) et PostgreSQL (sidecar postgres-exporter 0.21.1) écrits, à vérifier
 - [x] SSO ArgoCD via dex + RBAC ArgoCD par groupe (vérifié le 2026-11-27)
 - [x] VictoriaMetrics k8s stack + Grafana (OIDC) + règles d'alerte, `grafana.<ip>.sslip.io` (SSO et datasources vérifiés le 2026-11-27)
 - [x] Loki monolithique (EFS) + Alloy

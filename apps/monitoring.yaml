@@ -201,6 +201,35 @@ spec:
                   app.kubernetes.io/name: sealed-secrets
               podMetricsEndpoints:
                 - port: metrics
+          # Keycloak : /metrics sur le port de management 9000 (KC_METRICS_ENABLED)
+          - apiVersion: operator.victoriametrics.com/v1beta1
+            kind: VMPodScrape
+            metadata:
+              name: keycloak
+              namespace: monitoring
+            spec:
+              namespaceSelector:
+                matchNames: [identity]
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: keycloak
+              podMetricsEndpoints:
+                - port: management
+                  path: /metrics
+          # PostgreSQL de Keycloak : sidecar postgres-exporter, port 9187
+          - apiVersion: operator.victoriametrics.com/v1beta1
+            kind: VMPodScrape
+            metadata:
+              name: keycloak-db
+              namespace: monitoring
+            spec:
+              namespaceSelector:
+                matchNames: [identity]
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: keycloak-db
+              podMetricsEndpoints:
+                - port: metrics
           # reste d'ArgoCD (chart 10.10.5) : server 8083, repo-server 8084, applicationset 8080 ; le controller a son propre scrape
           - apiVersion: operator.victoriametrics.com/v1beta1
             kind: VMPodScrape
