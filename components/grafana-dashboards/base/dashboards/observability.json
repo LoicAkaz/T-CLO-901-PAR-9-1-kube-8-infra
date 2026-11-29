@@ -525,7 +525,7 @@
             "type": "prometheus",
             "uid": "VictoriaMetrics"
           },
-          "expr": "sum(alloy_component_controller_running_components{health_type!=\"healthy\"})",
+          "expr": "sum(alloy_component_controller_running_components{health_type!=\"healthy\"}) or sum(alloy_component_controller_running_components) * 0",
           "legendFormat": "composants non sains"
         }
       ],
@@ -620,8 +620,8 @@
     {
       "id": 16,
       "type": "timeseries",
-      "title": "Loki : volume utilisé (EFS)",
-      "description": "EFS n'a pas de capacité fixe : seul l'espace utilisé a un sens.",
+      "title": "Loki : volume reçu sur 24 h",
+      "description": "Le kubelet n'expose pas l'occupation d'un volume EFS : on suit le volume reçu par Loki (rétention 7 jours).",
       "datasource": {
         "type": "prometheus",
         "uid": "VictoriaMetrics"
@@ -639,8 +639,8 @@
             "type": "prometheus",
             "uid": "VictoriaMetrics"
           },
-          "expr": "sum by (persistentvolumeclaim) (kubelet_volume_stats_used_bytes{namespace=\"logging\"})",
-          "legendFormat": "{{persistentvolumeclaim}}"
+          "expr": "sum(increase(loki_distributor_bytes_received_total[24h]))",
+          "legendFormat": "reçu sur 24 h"
         }
       ],
       "fieldConfig": {
