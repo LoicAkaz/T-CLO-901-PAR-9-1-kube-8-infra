@@ -55,6 +55,7 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
 ## 6. Wave 4 — Outils (M4)
 
 - [x] SSO ArgoCD via dex + RBAC ArgoCD par groupe (vérifié le 2026-11-27)
+- [ ] Alertes vers Discord par sévérité, plage d'activité seulement, webhook scellé (#75, ADR-0027) — écrit, alerte de test à recevoir
 - [x] VictoriaMetrics k8s stack + Grafana (OIDC) + règles d'alerte, `grafana.<ip>.sslip.io` (SSO et datasources vérifiés le 2026-11-27)
 - [x] Loki monolithique (EFS) + Alloy
 - [x] Headlamp (OIDC), `headlamp.<ip>.sslip.io` (chart 0.46.0 ; appels API à vérifier après les flags OIDC de k3s)
