@@ -18,3 +18,4 @@ resources:
   - headlamp.yaml
   - rbac.yaml
   - grafana-dashboards.yaml
+  - blackbox-exporter.yaml

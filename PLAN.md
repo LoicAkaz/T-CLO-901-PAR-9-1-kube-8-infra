@@ -54,9 +54,12 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
 
 ## 6. Wave 4 — Outils (M4)
 
+- [ ] Collecte des composants de la plateforme (#84) : Loki, Alloy, dex, Sealed Secrets et ArgoCD (server, repo-server, applicationset) écrits, cibles `up` à vérifier ; Keycloak (`KC_METRICS_ENABLED`) et PostgreSQL (sidecar postgres-exporter 0.21.1) écrits, à vérifier
 - [x] SSO ArgoCD via dex + RBAC ArgoCD par groupe (vérifié le 2026-11-27)
 - [x] VictoriaMetrics k8s stack + Grafana (OIDC) + règles d'alerte, `grafana.<ip>.sslip.io` (SSO et datasources vérifiés le 2026-11-27)
+  - [ ] Collecte Traefik (port 9100) et cert-manager (port 9402) par `VMPodScrape` (#76) — écrit, cibles `up` à vérifier
 - [x] Loki monolithique (EFS) + Alloy
+- [ ] Sondes HTTPS et SSO : blackbox exporter 0.29.1 (chart 11.26.2) sur kube-master, `VMProbe` vers whoami, ArgoCD, Grafana, Keycloak et les discovery OIDC de dex et Keycloak (#77) — écrit, `probe_success` à vérifier
 - [x] Headlamp (OIDC), `headlamp.<ip>.sslip.io` (chart 0.46.0 ; appels API à vérifier après les flags OIDC de k3s)
 - [ ] Dashboards : Traefik et ArgoCD (métriques Traefik non collectées)
   - [ ] Dashboards par défaut retirés : seuls `node-exporter-full` et `k8s-views-pods` restent, figés sur un commit (#74, ADR-0026) — écrit, à vérifier dans Grafana

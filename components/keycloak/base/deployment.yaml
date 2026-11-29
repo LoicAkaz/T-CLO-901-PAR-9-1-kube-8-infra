@@ -52,6 +52,8 @@ spec:
             - {name: KC_PROXY_HEADERS, value: xforwarded}
             - {name: KC_HTTP_ENABLED, value: "true"}
             - {name: KC_HEALTH_ENABLED, value: "true"}
+            # /metrics sur le port de management 9000, non exposé par le Service ni l'Ingress (#84)
+            - {name: KC_METRICS_ENABLED, value: "true"}
             - {name: JAVA_OPTS_KC_HEAP, value: "-XX:MaxRAMPercentage=65"}
           # admin de bootstrap, secret du client dex et mots de passe de démo (placeholders du realm)
           envFrom:
