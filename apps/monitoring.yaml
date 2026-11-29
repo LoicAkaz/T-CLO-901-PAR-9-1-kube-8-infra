@@ -78,6 +78,56 @@ spec:
             resources:
               requests: {cpu: 10m, memory: 32Mi}
               limits: {cpu: 100m, memory: 128Mi}
+            # URL du webhook Discord : SealedSecret alertmanager-discord, monté dans /etc/vm/secrets/ (#75)
+            secrets: [alertmanager-discord]
+          # alertes vers Discord (#75, ADR-0027 du dépôt principal) : remplace le receiver nul de #56
+          config:
+            route:
+              # filet : tout est routé ci-dessous, la racine n'envoie rien hors de la plage
+              receiver: blackhole
+              group_by: [alertname, namespace]
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 12h
+              # aucune notification hors de la plage d'activité (arrêt du soir et démarrage 17:00-17:15 inclus) :
+              # active_time_intervals sur chaque route, Alertmanager le refuse sur la route racine
+              routes:
+                # Watchdog et InfoInhibitor (severity none) servent au fonctionnement interne : pas de notification
+                - matchers: ['severity=~"none|info"']
+                  receiver: blackhole
+                - matchers: [severity="critical"]
+                  receiver: discord
+                  group_wait: 30s
+                  repeat_interval: 1h
+                  active_time_intervals: [activite]
+                - matchers: [severity="warning"]
+                  receiver: discord
+                  group_wait: 5m
+                  repeat_interval: 12h
+                  active_time_intervals: [activite]
+                # sévérité absente ou inconnue : envoyée aussi, dans la même plage
+                - matchers: ['severity!~"none|info|critical|warning"']
+                  receiver: discord
+                  active_time_intervals: [activite]
+            # un avertissement est inutile quand l'alerte critique du même objet est active
+            inhibit_rules:
+              - source_matchers: [severity="critical"]
+                target_matchers: [severity="warning"]
+                equal: [alertname, namespace]
+            time_intervals:
+              - name: activite
+                time_intervals:
+                  - weekdays: ['monday:friday']
+                    times:
+                      - start_time: "17:15"
+                        end_time: "24:00"
+                    location: Europe/Paris
+            receivers:
+              - name: blackhole
+              - name: discord
+                discord_configs:
+                  - webhook_url_file: /etc/vm/secrets/alertmanager-discord/webhook-url
+                    send_resolved: true
         # clé propre à ce chart : grafana.additionalDataSources y est ignorée
         defaultDatasources:
           extra:
