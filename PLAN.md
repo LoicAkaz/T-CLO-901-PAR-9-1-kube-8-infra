@@ -64,6 +64,7 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
     - [ ] Application `grafana-dashboards` (wave 5, `components/grafana-dashboards`) et dashboard Cluster et capacité (#80) — écrits, à vérifier dans Grafana
     - [ ] Dashboard Observabilité (#86) — écrit, à vérifier dans Grafana après la collecte de #84
     - [ ] Règles d'enregistrement des SLI (`kube-slo`, plage lundi-vendredi 17:15-00:00) et dashboard Santé et SLO en page d'accueil (#78) — écrits, à vérifier
+    - [ ] Dashboard Parcours utilisateur (#79) — écrit, à vérifier après la collecte de #76 et les sondes de #77
 
 ## 7. Wave 5 — Sécurité (M4)
 
