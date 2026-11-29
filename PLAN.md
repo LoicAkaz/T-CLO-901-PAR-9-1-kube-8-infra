@@ -57,6 +57,7 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
 - [x] SSO ArgoCD via dex + RBAC ArgoCD par groupe (vérifié le 2026-11-27)
 - [x] VictoriaMetrics k8s stack + Grafana (OIDC) + règles d'alerte, `grafana.<ip>.sslip.io` (SSO et datasources vérifiés le 2026-11-27)
 - [x] Loki monolithique (EFS) + Alloy
+- [ ] Sondes HTTPS et SSO : blackbox exporter 0.29.1 (chart 11.26.2) sur kube-master, `VMProbe` vers whoami, ArgoCD, Grafana, Keycloak et les discovery OIDC de dex et Keycloak (#77) — écrit, `probe_success` à vérifier
 - [x] Headlamp (OIDC), `headlamp.<ip>.sslip.io` (chart 0.46.0 ; appels API à vérifier après les flags OIDC de k3s)
 - [ ] Dashboards : Traefik et ArgoCD (nœuds et ressources par namespace fournis par la stack ; métriques Traefik non collectées)
 
