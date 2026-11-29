@@ -61,6 +61,7 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
 - [ ] Dashboards : Traefik et ArgoCD (métriques Traefik non collectées)
   - [ ] Dashboards par défaut retirés : seuls `node-exporter-full` et `k8s-views-pods` restent, figés sur un commit (#74, ADR-0026) — écrit, à vérifier dans Grafana
   - [ ] Jeu cible de l'ADR-0026 : Santé et SLO (#78), Parcours utilisateur (#79), Cluster et capacité (#80), Livraison et données (#85), Observabilité (#86)
+    - [ ] Application `grafana-dashboards` (wave 5, `components/grafana-dashboards`) et dashboard Cluster et capacité (#80) — écrits, à vérifier dans Grafana
 
 ## 7. Wave 5 — Sécurité (M4)
 
