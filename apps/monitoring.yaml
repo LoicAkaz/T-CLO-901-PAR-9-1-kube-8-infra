@@ -183,6 +183,37 @@ spec:
                   app.kubernetes.io/name: argocd-application-controller
               podMetricsEndpoints:
                 - port: metrics
+          # Traefik de k3s (chart 40.1.0) : métriques sur le port 9100 « metrics », non exposé par le Service.
+          # L'annotation prometheus.io/port 8082 posée par k3s est périmée. Seuils d'histogramme par défaut
+          # (0.1, 0.3, 1.2, 5) : le seuil de 300 ms du SLO de latence existe déjà, pas de HelmChartConfig (#76).
+          - apiVersion: operator.victoriametrics.com/v1beta1
+            kind: VMPodScrape
+            metadata:
+              name: traefik
+              namespace: monitoring
+            spec:
+              namespaceSelector:
+                matchNames: [kube-system]
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: traefik
+              podMetricsEndpoints:
+                - port: metrics
+          # cert-manager : métriques du controller sur le port 9402, dont certmanager_certificate_expiration_timestamp_seconds
+          - apiVersion: operator.victoriametrics.com/v1beta1
+            kind: VMPodScrape
+            metadata:
+              name: cert-manager
+              namespace: monitoring
+            spec:
+              namespaceSelector:
+                matchNames: [cert-manager]
+              selector:
+                matchLabels:
+                  app.kubernetes.io/name: cert-manager
+                  app.kubernetes.io/component: controller
+              podMetricsEndpoints:
+                - port: http-metrics
           - apiVersion: bitnami.com/v1alpha1
             kind: SealedSecret
             metadata:
