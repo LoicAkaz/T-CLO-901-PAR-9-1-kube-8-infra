@@ -115,8 +115,13 @@ spec:
                 discord_configs:
                   - webhook_url_file: /etc/vm/secrets/alertmanager-discord/webhook-url
                     send_resolved: true
+        # règles par défaut du chart désactivées (#81) : 157 alertes téléchargées depuis les branches main et master,
+        # dont la plupart sans objet ici. Les alertes utiles sont écrites dans extraRules.kube-platform.
+        # Aucun dashboard conservé ni écrit pour le projet n'utilise leurs règles d'enregistrement.
+        defaultRules:
+          enabled: false
         # dashboards importés par le job de synchronisation : seuls node-exporter-full et k8s-views-pods
-        # sont conservés, figés sur un commit (#74). Les règles d'alerte (defaultRules) ne changent pas.
+        # sont conservés, figés sur un commit (#74).
         defaultDashboards:
           sources:
             node-exporter-full:
@@ -400,7 +405,51 @@ spec:
           kube-platform:
             groups:
               - name: kube-platform
+                # Les règles par défaut du chart sont désactivées (defaultRules.enabled: false, #81) : seules
+                # les alertes ci-dessous existent, chacune avec une action à mener. Les alertes dépendant d'un
+                # état « en cours de démarrage » (sonde, cible, nœud) sont retenues pendant les 15 minutes qui
+                # suivent le démarrage du dernier nœud : « and on() (time() - max(node_boot_time_seconds) > 900) ».
                 rules:
+                  # --- critiques ---
+                  - alert: HttpsProbeFailed
+                    expr: >-
+                      probe_success{job="blackbox-https", instance!~".*/.well-known/openid-configuration"} == 0
+                      and on() (time() - max(node_boot_time_seconds) > 900)
+                    for: 5m
+                    labels:
+                      severity: critical
+                    annotations:
+                      summary: "{{ $labels.instance }} ne répond plus en HTTPS depuis 5 minutes"
+                      action: "Ouvrir l'URL ; si elle ne répond pas, kubectl -n <namespace> get pods, puis l'Application ArgoCD correspondante ; sonde interne : l'accès Internet n'est pas prouvé."
+                  - alert: SsoProbeFailed
+                    expr: >-
+                      probe_success{job="blackbox-https", instance=~".*/.well-known/openid-configuration"} == 0
+                      and on() (time() - max(node_boot_time_seconds) > 900)
+                    for: 5m
+                    labels:
+                      severity: critical
+                    annotations:
+                      summary: "La discovery OIDC {{ $labels.instance }} échoue depuis 5 minutes : le SSO est coupé"
+                      action: "kubectl -n identity get pods (keycloak, keycloak-db, dex) et leurs logs ; se connecter à ArgoCD par le compte admin en attendant."
+                  - alert: NodeNotReady
+                    expr: >-
+                      kube_node_status_condition{condition="Ready",status="true"} == 0
+                      and on() (time() - max(node_boot_time_seconds) > 900)
+                    for: 5m
+                    labels:
+                      severity: critical
+                    annotations:
+                      summary: "Le nœud {{ $labels.node }} est NotReady depuis 5 minutes"
+                      action: "kubectl describe node {{ $labels.node }} ; vérifier l'instance dans la console EC2 et sa session SSM."
+                  - alert: ArgoCDApplicationNotHealthy
+                    expr: argocd_app_info{health_status!="Healthy"} > 0
+                    for: 15m
+                    labels:
+                      severity: critical
+                    annotations:
+                      summary: "Application ArgoCD {{ $labels.name }} en {{ $labels.health_status }} depuis 15 minutes"
+                      action: "argocd app get {{ $labels.name }}, puis les événements et les pods du namespace de l'Application."
+                  # --- avertissements ---
                   - alert: NodeMemoryHigh
                     expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 85
                     for: 10m
@@ -408,6 +457,7 @@ spec:
                       severity: warning
                     annotations:
                       summary: Mémoire au-dessus de 85 % sur {{ $labels.instance }}
+                      action: "kubectl top pods -A --sort-by=memory ; revoir les limits du plus gros consommateur (ADR-0012)."
                   - alert: NodeRootDiskHigh
                     expr: (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 > 80
                     for: 10m
@@ -415,13 +465,25 @@ spec:
                       severity: warning
                     annotations:
                       summary: Disque racine au-dessus de 80 % sur {{ $labels.instance }}
-                  - alert: ArgoCDApplicationNotHealthy
-                    expr: argocd_app_info{health_status!="Healthy"} > 0
+                      action: "Chercher les images et les journaux volumineux (crictl images, journalctl --disk-usage) ; voir ADR-0025."
+                  - alert: CertificateExpiresSoon
+                    expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < 14 * 86400
                     for: 10m
                     labels:
                       severity: warning
                     annotations:
-                      summary: Application ArgoCD {{ $labels.name }} en {{ $labels.health_status }}
+                      summary: "Le certificat {{ $labels.namespace }}/{{ $labels.name }} expire dans moins de 14 jours"
+                      action: "kubectl describe certificate {{ $labels.name }} -n {{ $labels.namespace }} ; cert-manager renouvelle seul à 30 jours : chercher l'échec du challenge."
+                  - alert: TargetDown
+                    expr: >-
+                      up == 0
+                      and on() (time() - max(node_boot_time_seconds) > 900)
+                    for: 10m
+                    labels:
+                      severity: warning
+                    annotations:
+                      summary: "La cible {{ $labels.job }} ({{ $labels.instance }}) ne répond plus aux scrapes depuis 10 minutes"
+                      action: "Vérifier le pod de la cible (kubectl get pods -A) ; la page Cibles de vmagent donne la dernière erreur."
           # SLI des SLO d'ADR-0026 (#78), ratios sur 5 minutes. Seules les minutes de la plage d'activité
           # (lundi-vendredi, 17:15-00:00, heure de Paris) sont enregistrées : un SLO sur 7 jours est
           # avg_over_time(<sli>[7d]). Sans données, la série est absente : jamais comptée comme réussie.

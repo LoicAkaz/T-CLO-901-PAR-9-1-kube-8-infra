@@ -42,6 +42,7 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
 ## 4. Wave 2 — Fournisseur d'identité (M4)
 
 - [ ] PostgreSQL de Keycloak sur EFS (écrit sur PV statique, à déployer)
+  - [ ] Sauvegarde planifiée (#82) : CronJob `pg_dump` vers l'access point EFS `/keycloak-backup`, du lundi au vendredi à 20:00, rotation à 7 — écrite ; restauration testée le 2026-11-29 dans une base jetable (`components/keycloak-db/README.md`) ; premier passage du CronJob à constater
 - [x] Keycloak : realm, clients, groupes `k8s-admins` / `k8s-viewers` (connexion des deux utilisateurs de démo vérifiée le 2026-11-27)
 - [x] Ingress HTTPS : `keycloak.<ip>.sslip.io`
 
@@ -56,7 +57,8 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
 
 - [ ] Collecte des composants de la plateforme (#84) : Loki, Alloy, dex, Sealed Secrets et ArgoCD (server, repo-server, applicationset) écrits, cibles `up` à vérifier ; Keycloak (`KC_METRICS_ENABLED`) et PostgreSQL (sidecar postgres-exporter 0.21.1) écrits, à vérifier
 - [x] SSO ArgoCD via dex + RBAC ArgoCD par groupe (vérifié le 2026-11-27)
-- [ ] Alertes vers Discord par sévérité, à toute heure, webhook scellé (#75, ADR-0027) — écrit, alerte de test à recevoir
+- [ ] Alertes vers Discord par sévérité, plage d'activité seulement, webhook scellé (#75, ADR-0027) — écrit, alerte de test à recevoir
+- [ ] Alertes utiles (#81) : règles par défaut du chart désactivées (157 alertes), 8 alertes écrites avec une action chacune — critiques : sonde HTTPS ou SSO en échec 5 min, nœud NotReady 5 min, application non Healthy 15 min ; avertissements : disque, mémoire, certificat < 14 jours, cible down 10 min — écrit, tests des alertes critiques à faire dans une fenêtre annoncée
 - [x] VictoriaMetrics k8s stack + Grafana (OIDC) + règles d'alerte, `grafana.<ip>.sslip.io` (SSO et datasources vérifiés le 2026-11-27)
   - [ ] Collecte Traefik (port 9100) et cert-manager (port 9402) par `VMPodScrape` (#76) — écrit, cibles `up` à vérifier
 - [x] Loki monolithique (EFS) + Alloy
