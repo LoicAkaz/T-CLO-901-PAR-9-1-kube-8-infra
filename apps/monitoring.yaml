@@ -213,6 +213,44 @@ spec:
           resources:
             requests: {cpu: 10m, memory: 64Mi}
             limits: {cpu: 100m, memory: 128Mi}
+          # snapshots etcd de k3s (#83) : k3s publie chaque snapshot en ressource ETCDSnapshotFile ; kube-state-metrics
+          # en tire la date, l'état et la taille, sans composant de plus ni rôle Ansible. La date de la dernière
+          # sauvegarde Keycloak vient de kube_cronjob_status_last_successful_time, déjà exposée.
+          rbac:
+            extraRules:
+              - apiGroups: [k3s.cattle.io]
+                resources: [etcdsnapshotfiles]
+                verbs: [list, watch]
+          customResourceState:
+            enabled: true
+            config:
+              kind: CustomResourceStateMetrics
+              spec:
+                resources:
+                  - groupVersionKind: {group: k3s.cattle.io, version: v1, kind: ETCDSnapshotFile}
+                    metricNamePrefix: k3s_etcd_snapshot
+                    labelsFromPath:
+                      snapshot: [spec, snapshotName]
+                      node: [spec, nodeName]
+                    metrics:
+                      - name: creation_timestamp_seconds
+                        help: Date de création du snapshot etcd
+                        each:
+                          type: Gauge
+                          gauge:
+                            path: [status, creationTime]
+                      - name: size_bytes
+                        help: Taille du snapshot etcd
+                        each:
+                          type: Gauge
+                          gauge:
+                            path: [status, size]
+                      - name: ready
+                        help: Snapshot utilisable (1) ou non (0)
+                        each:
+                          type: Gauge
+                          gauge:
+                            path: [status, readyToUse]
         prometheus-node-exporter:
           resources:
             requests: {cpu: 10m, memory: 32Mi}
@@ -497,6 +535,27 @@ spec:
                     annotations:
                       summary: "La cible {{ $labels.job }} ({{ $labels.instance }}) ne répond plus aux scrapes depuis 10 minutes"
                       action: "Vérifier le pod de la cible (kubectl get pods -A) ; la page Cibles de vmagent donne la dernière erreur."
+                  # sauvegardes (#83) : évaluées seulement dans la plage d'activité, à partir de 21:15 (voir kube:sli_backup_*)
+                  - alert: KeycloakBackupMissing
+                    expr: >-
+                      kube:sli_backup_keycloak:ratio5m == 0
+                      and on() (time() - max(node_boot_time_seconds) > 900)
+                    for: 15m
+                    labels:
+                      severity: warning
+                    annotations:
+                      summary: "Aucune sauvegarde réussie de la base de Keycloak depuis 17:15 ce soir"
+                      action: "kubectl -n identity get cronjob,jobs ; kubectl -n identity logs job/<dernier job> ; lancer une sauvegarde à la main (components/keycloak-db/README.md)."
+                  - alert: EtcdSnapshotMissing
+                    expr: >-
+                      kube:sli_backup_etcd:ratio5m == 0
+                      and on() (time() - max(node_boot_time_seconds) > 900)
+                    for: 15m
+                    labels:
+                      severity: warning
+                    annotations:
+                      summary: "Aucun snapshot etcd utilisable depuis 17:15 ce soir"
+                      action: "kubectl get etcdsnapshotfiles ; sudo k3s etcd-snapshot ls sur kube-master ; le planning est « 0 */6 * * * » (18:00 UTC) : si le cluster démarre après 18:00 UTC, lancer sudo k3s etcd-snapshot save."
           # SLI des SLO d'ADR-0026 (#78), ratios sur 5 minutes. Seules les minutes de la plage d'activité
           # (lundi-vendredi, 17:15-00:00, heure de Paris) sont enregistrées : un SLO sur 7 jours est
           # avg_over_time(<sli>[7d]). Sans données, la série est absente : jamais comptée comme réussie.
@@ -544,6 +603,22 @@ spec:
                   # volume Traefik, pour ne juger les SLO d'erreurs et de latence qu'au-delà de 100 requêtes (#79)
                   - record: kube:http_requests:increase5m
                     expr: sum(increase(traefik_service_requests_total[5m])) and on() kube:activity_window
+                  # sauvegardes (#83) : une par soirée. kube:evening_seconds = secondes écoulées depuis 17:15 (Paris),
+                  # seulement dans la plage d'activité. Les SLI de sauvegarde ne sont jugés qu'à partir de 21:15
+                  # (4 h après le début) : le CronJob Keycloak part à 20:00 et le snapshot etcd à 18:00 UTC.
+                  # Une sauvegarde est « de la soirée » si elle est plus récente que 17:15 ; sans série, elle compte 0.
+                  - record: kube:evening_seconds
+                    expr: ((time() + timezone_offset("Europe/Paris")) % 86400 - 62100) and on() kube:activity_window
+                  - record: kube:sli_backup_keycloak:ratio5m
+                    expr: >-
+                      ((time() - max(kube_cronjob_status_last_successful_time{namespace="identity", cronjob="keycloak-db-backup"})
+                      <= bool on() kube:evening_seconds) or on() vector(0))
+                      and on() (kube:evening_seconds > 14400)
+                  - record: kube:sli_backup_etcd:ratio5m
+                    expr: >-
+                      ((time() - max(k3s_etcd_snapshot_creation_timestamp_seconds and on(snapshot) (k3s_etcd_snapshot_ready == 1))
+                      <= bool on() kube:evening_seconds) or on() vector(0))
+                      and on() (kube:evening_seconds > 14400)
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
