@@ -1,0 +1,38 @@
+# Volume des sauvegardes de la base de Keycloak (#82). Lié au seul PVC keycloak-db-backup ; Retain : les
+# sauvegardes survivent à un rebuild (ADR-0014). Aucune suppression de données EFS sans confirmation explicite.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: keycloak-db-backup
+  labels:
+    app.kubernetes.io/name: keycloak-db-backup
+    app.kubernetes.io/part-of: kube-identity
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: efs-static
+  claimRef:
+    namespace: identity
+    name: keycloak-db-backup
+  csi:
+    driver: efs.csi.aws.com
+    # access point UID/GID 999, racine /keycloak-backup, créé par un humain (distinct de /keycloak-db)
+    volumeHandle: fs-081d9f48a078d2f28::fsap-0c1b6bb4532a449be
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: keycloak-db-backup
+  namespace: identity
+  labels:
+    app.kubernetes.io/name: keycloak-db-backup
+    app.kubernetes.io/part-of: kube-identity
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: efs-static
+  volumeName: keycloak-db-backup
+  resources:
+    requests:
+      storage: 1Gi

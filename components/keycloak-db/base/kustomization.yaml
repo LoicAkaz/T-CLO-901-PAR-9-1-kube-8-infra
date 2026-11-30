@@ -5,3 +5,5 @@ resources:
   - sealedsecret.yaml
   - service.yaml
   - statefulset.yaml
+  - backup-pv.yaml
+  - backup-cronjob.yaml

@@ -42,6 +42,7 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
 ## 4. Wave 2 — Fournisseur d'identité (M4)
 
 - [ ] PostgreSQL de Keycloak sur EFS (écrit sur PV statique, à déployer)
+  - [ ] Sauvegarde planifiée (#82) : CronJob `pg_dump` vers l'access point EFS `/keycloak-backup`, du lundi au vendredi à 20:00, rotation à 7 — écrite ; restauration testée le 2026-11-29 dans une base jetable (`components/keycloak-db/README.md`) ; premier passage du CronJob à constater
 - [x] Keycloak : realm, clients, groupes `k8s-admins` / `k8s-viewers` (connexion des deux utilisateurs de démo vérifiée le 2026-11-27)
 - [x] Ingress HTTPS : `keycloak.<ip>.sslip.io`
 
