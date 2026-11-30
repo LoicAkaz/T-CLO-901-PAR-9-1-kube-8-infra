@@ -15,6 +15,9 @@ configMapGenerator:
   - name: dashboard-user-journey
     files:
       - dashboards/user-journey.json
+  - name: dashboard-delivery-data
+    files:
+      - dashboards/delivery-data.json
 generatorOptions:
   disableNameSuffixHash: true
   labels:

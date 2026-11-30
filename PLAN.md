@@ -71,6 +71,7 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
     - [ ] Dashboard Observabilité (#86) — écrit, à vérifier dans Grafana après la collecte de #84
     - [ ] Règles d'enregistrement des SLI (`kube-slo`, plage lundi-vendredi 17:15-00:00) et dashboard Santé et SLO en page d'accueil (#78) — écrits, à vérifier
     - [ ] Dashboard Parcours utilisateur (#79) — écrit, à vérifier après la collecte de #76 et les sondes de #77
+    - [ ] Dashboard Livraison et données (#85) : ArgoCD, sauvegardes, PostgreSQL, volumes, SLI « applications Healthy à 17:15 » — écrit, à vérifier après #82 et #83
 
 ## 7. Wave 5 — Sécurité (M4)
 
