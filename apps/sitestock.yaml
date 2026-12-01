@@ -15,11 +15,11 @@ spec:
   source:
     repoURL: https://github.com/LoicAkaz/T-CLO-901-PAR-9-1-kube-8-app.git
     targetRevision: main
-    path: stock_app/sample-app-master/helm/sitestock
+    path: deploy/chart
     helm:
       releaseName: sitestock
       valueFiles:
-        - ../../../../deploy/overlays/prod/values.yaml
+        - ../overlays/prod/values.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: sitestock
