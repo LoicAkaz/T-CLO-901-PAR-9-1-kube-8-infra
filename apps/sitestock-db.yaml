@@ -14,8 +14,9 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://charts.bitnami.com/bitnami
-    chart: mysql
+    # registre OCI : l'index HTTP de Bitnami fait tuer argocd-repo-server par manque de mémoire (256 Mi)
+    repoURL: oci://registry-1.docker.io/bitnamicharts/mysql
+    path: "."
     targetRevision: 14.0.3
     helm:
       releaseName: sitestock-db
