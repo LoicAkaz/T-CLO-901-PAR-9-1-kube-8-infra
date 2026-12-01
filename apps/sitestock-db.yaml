@@ -1,0 +1,81 @@
+# MySQL de l'application : chart Bitnami `mysql` (ADR-0018), données sur EFS. Les images Bitnami gratuites sont
+# gelées dans `bitnamilegacy` : tag et digest figés, aucun correctif à attendre.
+# L'ancien volume `sitestock-mysql` (StatefulSet maison) est conservé intact pour le retour arrière.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sitestock-db
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+  labels:
+    app.kubernetes.io/name: sitestock-db
+    app.kubernetes.io/part-of: kube-app
+spec:
+  project: default
+  source:
+    repoURL: https://charts.bitnami.com/bitnami
+    chart: mysql
+    targetRevision: 14.0.3
+    helm:
+      releaseName: sitestock-db
+      valuesObject:
+        fullnameOverride: sitestock-db
+        global:
+          security:
+            # exigé par le chart dès que l'image n'est pas celle de Bitnami (ici bitnamilegacy)
+            allowInsecureImages: true
+        image:
+          registry: docker.io
+          repository: bitnamilegacy/mysql
+          tag: 8.4.5-debian-12-r0
+          digest: sha256:7089d796fc9b4629a628bd445e4afabe607351ee665444c3197bdeaed812ea65
+        architecture: standalone
+        auth:
+          database: app_database
+          username: app_user
+          # Secret scellé dans components/sitestock : clés mysql-password et mysql-root-password
+          existingSecret: sitestock-secrets
+        primary:
+          # les workers n'ont que 2 Gio : MySQL va sur kube-master (PLAN.md, budget mémoire)
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: "true"
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          persistence:
+            storageClass: efs-static
+            size: 8Gi
+          podSecurityContext:
+            fsGroupChangePolicy: OnRootMismatch
+          containerSecurityContext:
+            # Ubuntu 26.04 : le profil AppArmor par défaut bloque les signaux entre threads de mysqld
+            appArmorProfile:
+              type: Unconfined
+          # InnoDB sur NFS/EFS : les E/S asynchrones natives bloquent l'initialisation ;
+          # la limite de descripteurs de containerd (~1e9) bloque le démarrage
+          extraFlags: "--innodb-use-native-aio=0 --open-files-limit=65536"
+          # premier démarrage sur EFS : jusqu'à 30 minutes
+          startupProbe:
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 180
+          readinessProbe:
+            timeoutSeconds: 5
+          livenessProbe:
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sitestock
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

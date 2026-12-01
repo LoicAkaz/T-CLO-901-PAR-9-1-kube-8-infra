@@ -1,0 +1,22 @@
+# Volume de la base MySQL (chart Bitnami, UID 1001). Retain : les données survivent à un rebuild (ADR-0014).
+# Aucune suppression de données EFS sans confirmation explicite.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: sitestock-db
+  labels:
+    app.kubernetes.io/name: sitestock-db
+    app.kubernetes.io/part-of: kube-app
+spec:
+  capacity:
+    storage: 8Gi
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: efs-static
+  claimRef:
+    namespace: sitestock
+    name: data-sitestock-db-0
+  csi:
+    driver: efs.csi.aws.com
+    # access point UID/GID 1001, racine /sitestock-db, permissions 700
+    volumeHandle: fs-081d9f48a078d2f28::fsap-0b83198f789b2d84f

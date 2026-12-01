@@ -1,4 +1,4 @@
-# Prérequis de l'application : namespace labellisé, PV EFS de MySQL, SealedSecret. Wave 5, avant l'application.
+# Prérequis de l'application : namespace labellisé, volumes EFS de la base, SealedSecret. Wave 5, avant l'application.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

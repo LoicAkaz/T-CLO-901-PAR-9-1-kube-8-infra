@@ -1,3 +1,4 @@
+# Ancien volume, gardé pour le retour arrière (ADR-0018).
 # Volume de la base MySQL de l'application. Lié au seul PVC data-sitestock-mysql-0 (StatefulSet du chart) ;
 # Retain : les données survivent à un rebuild (ADR-0014). Aucune suppression de données EFS sans confirmation.
 apiVersion: v1
