@@ -1,0 +1,35 @@
+# Application métier : chart Helm du dépôt app (public, lu sans identifiants, ADR-0022), valeurs de production
+# dans deploy/values-prod.yaml du même dépôt. Un nouveau tag d'image = une PR de bump dans le dépôt app.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sitestock
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+  labels:
+    app.kubernetes.io/name: sitestock
+    app.kubernetes.io/part-of: kube-app
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/LoicAkaz/T-CLO-901-PAR-9-1-kube-8-app.git
+    targetRevision: main
+    path: stock_app/sample-app-master/helm/sitestock
+    helm:
+      releaseName: sitestock
+      valueFiles:
+        - ../../../../deploy/values-prod.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sitestock
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

@@ -1,0 +1,22 @@
+# Volume de la base MySQL de l'application. Lié au seul PVC data-sitestock-mysql-0 (StatefulSet du chart) ;
+# Retain : les données survivent à un rebuild (ADR-0014). Aucune suppression de données EFS sans confirmation.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: sitestock-mysql
+  labels:
+    app.kubernetes.io/name: sitestock-mysql
+    app.kubernetes.io/part-of: kube-app
+spec:
+  capacity:
+    storage: 8Gi
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: efs-static
+  claimRef:
+    namespace: sitestock
+    name: data-sitestock-mysql-0
+  csi:
+    driver: efs.csi.aws.com
+    # access point UID/GID 999, racine /sitestock-mysql, permissions 700, créé par un humain (comme /keycloak-db)
+    volumeHandle: fs-081d9f48a078d2f28::fsap-0c295c00108378b17

@@ -19,3 +19,5 @@ resources:
   - rbac.yaml
   - grafana-dashboards.yaml
   - blackbox-exporter.yaml
+  - sitestock-config.yaml
+  - sitestock.yaml
