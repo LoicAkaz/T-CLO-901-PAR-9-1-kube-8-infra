@@ -85,8 +85,8 @@ Migré depuis `platform/PLAN.md` du dépôt principal (ADR-0020). Jalons et cont
 ## 8. Wave 6 — Raccordement de l'application
 
 - [ ] Application de test `whoami` en TLS staging (écrite, à déployer ; en place jusqu'au dépôt app, M5)
-- [ ] Application ArgoCD pointant sur `deploy/overlays/prod/` du dépôt app
-- [ ] Namespace applicatif labellisé `policy.kube/enforced=true`
+- [ ] Application ArgoCD `sitestock` pointant sur le chart du dépôt app (`stock_app/sample-app-master/helm/sitestock`, valeurs `deploy/values-prod.yaml`) : écrite, dry-run serveur validé, à déployer après la fusion de la PR du dépôt app et le passage du dépôt en public
+- [ ] Namespace applicatif `sitestock` labellisé `policy.kube/enforced=true`, PV EFS de MySQL (access point `fsap-0c295c00108378b17`) et SealedSecret `sitestock-secrets` : écrits dans `components/sitestock/` (Application `sitestock-config`), à déployer
 
 ## 9. Documentation
 

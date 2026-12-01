@@ -1,0 +1,33 @@
+# Prérequis de l'application : namespace labellisé, PV EFS de MySQL, SealedSecret. Wave 5, avant l'application.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sitestock-config
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+  labels:
+    app.kubernetes.io/name: sitestock-config
+    app.kubernetes.io/part-of: kube-app
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/LoicAkaz/T-CLO-901-PAR-9-1-kube-8-infra.git
+    targetRevision: main
+    path: components/sitestock/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sitestock
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # le CRD SealedSecret vient de la wave 0
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
