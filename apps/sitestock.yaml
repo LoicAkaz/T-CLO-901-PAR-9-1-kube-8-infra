@@ -1,5 +1,5 @@
 # Application métier : chart Helm du dépôt app (public, lu sans identifiants, ADR-0022), valeurs de production
-# dans deploy/values-prod.yaml du même dépôt. Un nouveau tag d'image = une PR de bump dans le dépôt app.
+# dans deploy/overlays/prod/values.yaml du même dépôt. Un nouveau tag d'image = une PR de bump dans le dépôt app.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -19,7 +19,7 @@ spec:
     helm:
       releaseName: sitestock
       valueFiles:
-        - ../../../../deploy/values-prod.yaml
+        - ../../../../deploy/overlays/prod/values.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: sitestock

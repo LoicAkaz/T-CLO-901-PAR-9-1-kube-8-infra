@@ -1,0 +1,37 @@
+# Volume des sauvegardes de la base de l'application. Retain. Distinct du volume de la base.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: sitestock-db-backup
+  labels:
+    app.kubernetes.io/name: sitestock-db-backup
+    app.kubernetes.io/part-of: kube-app
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: efs-static
+  claimRef:
+    namespace: sitestock
+    name: sitestock-db-backup
+  csi:
+    driver: efs.csi.aws.com
+    # access point UID/GID 999, racine /sitestock-db-backup, permissions 700
+    volumeHandle: fs-081d9f48a078d2f28::fsap-0113fc5d1ebb75429
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sitestock-db-backup
+  namespace: sitestock
+  labels:
+    app.kubernetes.io/name: sitestock-db-backup
+    app.kubernetes.io/part-of: kube-app
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: efs-static
+  volumeName: sitestock-db-backup
+  resources:
+    requests:
+      storage: 1Gi

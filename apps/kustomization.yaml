@@ -20,4 +20,6 @@ resources:
   - grafana-dashboards.yaml
   - blackbox-exporter.yaml
   - sitestock-config.yaml
+  - sitestock-db.yaml
+  - sitestock-backup.yaml
   - sitestock.yaml
