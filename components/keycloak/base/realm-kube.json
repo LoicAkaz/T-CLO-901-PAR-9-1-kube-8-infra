@@ -48,6 +48,98 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "malick",
+      "email": "malick@kube.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "malick",
+      "lastName": "kube",
+      "groups": [
+        "/k8s-admins"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "realm-admin"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${MALICK_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "aristide",
+      "email": "aristide@kube.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "aristide",
+      "lastName": "kube",
+      "groups": [
+        "/k8s-admins"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "realm-admin"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${ARISTIDE_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "desmond",
+      "email": "desmond@kube.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "desmond",
+      "lastName": "kube",
+      "groups": [
+        "/k8s-admins"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "realm-admin"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DESMOND_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "loic",
+      "email": "loic@kube.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "loic",
+      "lastName": "kube",
+      "groups": [
+        "/k8s-admins"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "realm-admin"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${LOIC_PASSWORD}",
+          "temporary": false
+        }
+      ]
     }
   ],
   "clientScopes": [
